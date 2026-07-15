@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tic Tac Toe // evaluate(b) [CYBER]</title>
+<meta name="description" content="A neon cyberpunk Tic-Tac-Toe. Play a friend locally or face an AI opponent — powered by a minimax search over the classic evaluate(b) function — across three difficulty levels.">
+<meta name="theme-color" content="#05010f">
+<meta property="og:title" content="Tic Tac Toe — evaluate(b)">
+<meta property="og:description" content="Neon cyberpunk Tic-Tac-Toe: player vs player, or player vs an unbeatable minimax AI.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2305010f'/%3E%3Ctext x='32' y='44' font-family='monospace' font-weight='700' font-size='40' fill='%23ff2a6d' text-anchor='middle'%3EX%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg: #05010f;
+    --panel: #0c0620;
+    --panel-2: #150b30;
+    --grid: #3a1f78;
+    --paper: #e6faff;
+    --paper-dim: #9a8cd6;
+    --x-color: #ff2a6d;
+    --o-color: #05d9e8;
+    --muted: #8579b8;
+    --danger: #ff2a6d;
+    --neon-yellow: #f9f002;
+    --mono: "SF Mono", "JetBrains Mono", "Consolas", "Menlo", monospace;
+    --sans: "SF Mono", "JetBrains Mono", "Consolas", "Menlo", monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    position:relative;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,42,109,0.12), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(5,217,232,0.10), transparent),
+      linear-gradient(var(--bg), var(--bg)),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(5,217,232,0.06) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,42,109,0.05) 40px);
+    color: var(--paper);
+    font-family: var(--sans);
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding: 48px 20px;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px);
+    z-index:50;
+    mix-blend-mode: overlay;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background: linear-gradient(180deg, transparent 0%, rgba(5,217,232,0.04) 50%, transparent 100%);
+    background-size: 100% 6px;
+    animation: scan 7s linear infinite;
+    z-index:51;
+  }
+  @keyframes scan{
+    0%{ transform: translateY(-100%); }
+    100%{ transform: translateY(100%); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    body::after{ animation:none; display:none; }
+    header h1{ animation:none; }
+    .dot{ animation:none; }
+    .cursor{ animation:none; }
+    *{ transition-duration: 0.01ms !important; }
+  }
+
+  .wrap{ width:100%; max-width:1200px; position:relative; z-index:1; }
+
+  header{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    margin-bottom:36px;
+    gap:6px;
+    border-bottom:1px solid var(--grid);
+    padding-bottom:18px;
+  }
+  header .title{
+    font-family: var(--mono);
+    font-size:13px;
+    color: var(--muted);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+  }
+  header .title span{ color: var(--o-color); text-shadow: 0 0 8px rgba(5,217,232,0.6); }
+  header .legend{ text-align:center; margin-top:4px; }
+  header h1{
+    font-family: var(--mono);
+    font-size: 42px;
+    font-weight:700;
+    margin:6px 0 0 0;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color: var(--paper);
+    text-shadow:
+      0 0 4px rgba(230,250,255,0.8),
+      0 0 14px rgba(255,42,109,0.55),
+      0 0 26px rgba(5,217,232,0.35);
+    animation: flicker 3.2s infinite;
+  }
+  header .subtitle{
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight:600;
+    margin-top:6px;
+    color: var(--paper-dim);
+    letter-spacing:0.02em;
+  }
+  header .subtitle .paren{ color: var(--x-color); font-weight:700; text-shadow: 0 0 10px rgba(255,42,109,0.7); }
+  @keyframes flicker{
+    0%, 100%{ opacity:1; }
+    3%{ opacity:0.35; }
+    5%{ opacity:1; }
+    6%{ opacity:0.2; }
+    7%{ opacity:1; }
+    34%{ opacity:1; }
+    35%{ opacity:0.4; }
+    36%{ opacity:0.9; }
+    37%{ opacity:0.15; }
+    38%{ opacity:1; }
+    60%{ opacity:1; }
+    61%{ opacity:0.3; }
+    63%{ opacity:1; }
+    80%{ opacity:1; }
+    81%{ opacity:0.5; }
+    82%{ opacity:1; }
+    83%{ opacity:0.25; }
+    84%{ opacity:1; }
+  }
+
+  main{
+    display:grid;
+    grid-template-columns: 300px 480px 300px;
+    gap: 40px;
+    align-items:start;
+    width:fit-content;
+    max-width:100%;
+    margin:0 auto;
+  }
+  main > .board-col{ grid-column: 2; }
+  main > .panel-col{ grid-column: 3; }
+  @media (max-width: 1240px){
+    main{ grid-template-columns: 1fr; width:100%; }
+    main > .board-col{ grid-column: 1; }
+    main > .panel-col{ grid-column: 1; }
+    body{ padding: 28px 14px; }
+    header{ margin-bottom:24px; }
+  }
+  @media (max-width: 480px){
+    header h1{ font-size: 30px; }
+    header .subtitle{ font-size: 15px; }
+    header .title{ font-size: 11px; }
+  }
+
+  /* ----- board ----- */
+  .board-shell{ position:relative; max-width: 480px; margin: 0 auto; }
+  .board-coords-top, .board-coords-left{
+    font-family: var(--mono);
+    font-size:11px;
+    color: var(--muted);
+  }
+  .board-coords-top{
+    display:grid;
+    grid-template-columns: 24px repeat(3, 1fr);
+    margin-bottom:6px;
+  }
+  .board-coords-top div{ text-align:center; }
+
+  .board-row-wrap{
+    display:grid;
+    grid-template-columns: 24px 1fr;
+    align-items:center;
+  }
+  .board-coords-left{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:100%;
+  }
+
+  .board{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    aspect-ratio: 1;
+    background: var(--panel);
+    border: 1px solid var(--grid);
+    box-shadow:
+      0 0 0 1px rgba(58,31,120,0.4),
+      0 0 24px rgba(255,42,109,0.08),
+      0 0 40px rgba(5,217,232,0.06),
+      inset 0 0 60px rgba(58,31,120,0.15);
+  }
+  .cell{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border: 1px solid var(--grid);
+    background: transparent;
+    cursor:pointer;
+    font-family: var(--mono);
+    font-size: clamp(36px, 8vw, 64px);
+    font-weight:700;
+    user-select:none;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+    padding:0;
+    color: var(--paper);
+  }
+  .cell:hover:not(.filled):not(.disabled){
+    background: rgba(5,217,232,0.06);
+    box-shadow: inset 0 0 20px rgba(5,217,232,0.15);
+  }
+  .cell:focus-visible{
+    outline: 2px solid var(--o-color);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 20px rgba(5,217,232,0.25);
+    z-index:2;
+  }
+  .cell.disabled{ cursor:default; }
+  .cell .mark{
+    opacity:0;
+    transform: scale(0.6);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .cell .mark.show{ opacity:1; transform: scale(1); }
+  .cell .mark.x{ color: var(--x-color); text-shadow: 0 0 10px rgba(255,42,109,0.85), 0 0 22px rgba(255,42,109,0.45); }
+  .cell .mark.o{ color: var(--o-color); text-shadow: 0 0 10px rgba(5,217,232,0.85), 0 0 22px rgba(5,217,232,0.45); }
+  .cell.win .mark{ color: var(--neon-yellow); text-shadow: 0 0 8px currentColor, 0 0 24px currentColor, 0 0 40px currentColor; }
+  .cell.win{ background: rgba(249,240,2,0.06); }
+
+  .underscore{
+    color: var(--grid);
+    font-size: 0.28em;
+    position:static;
+  }
+
+  .board-footer{
+    display:flex;
+    justify-content:space-between;
+    margin-top:14px;
+    font-family: var(--mono);
+    font-size:12px;
+    color: var(--muted);
+    max-width: 480px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+
+  /* ----- side console ----- */
+  .console{
+    background: var(--panel);
+    border:1px solid var(--grid);
+    font-family: var(--mono);
+    font-size:13px;
+    line-height:1.6;
+    box-shadow: 0 0 20px rgba(5,217,232,0.08), inset 0 0 30px rgba(58,31,120,0.2);
+    max-width: 480px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+  .console-head{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    padding:10px 14px;
+    border-bottom:1px solid var(--grid);
+    color: var(--o-color);
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; background: var(--x-color); box-shadow: 0 0 8px var(--x-color); animation: pulse-dot 1.6s ease-in-out infinite; }
+  @keyframes pulse-dot{ 0%,100%{ opacity:1; } 50%{ opacity:0.35; } }
+  .console-body{ padding:16px; min-height:100px; }
+  .console-line{ white-space:pre-wrap; word-break:break-word; margin-bottom:4px; }
+  .console-line.prompt{ color: var(--muted); }
+  .console-line.result{ color: var(--paper); }
+  .console-line.result .val-pos{ color: var(--x-color); font-weight:700; text-shadow: 0 0 8px rgba(255,42,109,0.7); }
+  .console-line.result .val-neg{ color: var(--o-color); font-weight:700; text-shadow: 0 0 8px rgba(5,217,232,0.7); }
+  .console-line.result .val-zero{ color: var(--paper-dim); }
+  .cursor{
+    display:inline-block;
+    width:7px; height:14px;
+    background: var(--o-color);
+    box-shadow: 0 0 6px var(--o-color);
+    vertical-align: -2px;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .panel{
+    background: var(--panel);
+    border:1px solid var(--grid);
+    padding:16px;
+    margin-top:16px;
+    box-shadow: 0 0 16px rgba(58,31,120,0.25);
+  }
+  .panel h2{
+    font-family: var(--mono);
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color: var(--o-color);
+    margin:0 0 12px 0;
+    text-shadow: 0 0 6px rgba(5,217,232,0.4);
+  }
+  .panel h2 .sub{ color: var(--paper-dim); text-transform:none; letter-spacing:0; }
+  .status-line{
+    font-family: var(--mono);
+    font-size:15px;
+    margin-bottom:14px;
+    min-height:20px;
+  }
+  .status-line .x{ color: var(--x-color); text-shadow: 0 0 6px rgba(255,42,109,0.6); }
+  .status-line .o{ color: var(--o-color); text-shadow: 0 0 6px rgba(5,217,232,0.6); }
+
+  .btn-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  button{
+    font-family: var(--mono);
+    background: var(--panel-2);
+    color: var(--paper-dim);
+    border:1px solid var(--grid);
+    padding:9px 14px;
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    flex:1 1 auto;
+  }
+  button:hover{ border-color: var(--o-color); color: var(--paper); box-shadow: 0 0 10px rgba(5,217,232,0.25); }
+  button:focus-visible{
+    outline: 2px solid var(--o-color);
+    outline-offset: 2px;
+  }
+  button.active{
+    border-color: var(--x-color);
+    color: var(--bg);
+    background: var(--x-color);
+    box-shadow: 0 0 14px rgba(255,42,109,0.6);
+    text-shadow:none;
+  }
+  button.active.diff-o{ border-color: var(--o-color); background: var(--o-color); box-shadow: 0 0 14px rgba(5,217,232,0.6); }
+  button:disabled{ opacity:0.4; cursor:default; }
+  .cell:disabled{ opacity:1; cursor:default; }
+
+  .divider{
+    height:1px;
+    background: linear-gradient(90deg, transparent, var(--grid), transparent);
+    margin:16px 0;
+    border:none;
+  }
+
+  .scoreboard{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap:8px;
+    margin-top:14px;
+  }
+  .score-box{
+    text-align:center;
+    padding:10px 6px;
+    background: var(--panel-2);
+    border:1px solid var(--grid);
+  }
+  .score-box .label{
+    font-family: var(--mono);
+    font-size:10px;
+    color: var(--muted);
+    letter-spacing:0.08em;
+  }
+  .score-box .num{
+    font-family: var(--mono);
+    font-size:20px;
+    font-weight:700;
+    margin-top:4px;
+  }
+  .score-box.x .num{ color: var(--x-color); text-shadow: 0 0 8px rgba(255,42,109,0.6); }
+  .score-box.o .num{ color: var(--o-color); text-shadow: 0 0 8px rgba(5,217,232,0.6); }
+  .score-box.d .num{ color: var(--neon-yellow); text-shadow: 0 0 8px rgba(249,240,2,0.5); }
+
+  footer{
+    margin-top:36px;
+    font-family: var(--mono);
+    font-size:11px;
+    color: var(--muted);
+    letter-spacing:0.03em;
+    border-top:1px solid var(--grid);
+    padding-top:14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="title">sys://tic_tac_toe.ipynb <span>[cell 3 · online]</span></div>
+      <h1>TIC TAC TOE</h1>
+      <div class="subtitle">evaluate<span class="paren">(b)</span></div>
+    </div>
+    <div class="title legend">
+      grid[3][3] &nbsp;·&nbsp; '_' = empty cell<br>
+      +10 x_breach &nbsp;·&nbsp; -10 o_breach
+    </div>
+  </header>
+
+  <main>
+    <div class="board-col">
+      <div class="board-shell">
+        <div class="board-coords-top">
+          <div></div>
+          <div>col 0</div><div>col 1</div><div>col 2</div>
+        </div>
+        <div class="board-row-wrap">
+          <div class="board-coords-left" style="writing-mode: vertical-rl; text-orientation: mixed;">row</div>
+          <div class="board" id="board" role="grid" aria-label="Tic tac toe board"></div>
+        </div>
+      </div>
+      <div class="board-footer">
+        <span id="turn-indicator">turn: x</span>
+        <span id="move-count">move 0 / 9</span>
+      </div>
+
+      <div class="console" style="margin-top:24px;">
+        <div class="console-head"><span class="dot"></span> stdout</div>
+        <div class="console-body" id="console-body">
+          <div class="console-line prompt">&gt;&gt;&gt; value = evaluate(board)</div>
+          <div class="console-line result">The value of this board is <span class="val-zero">0</span><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-col">
+      <div class="panel">
+        <h2>&gt; select_mode</h2>
+        <div class="btn-row">
+          <button id="mode-pvai" class="active">vs neural net</button>
+          <button id="mode-pvp">dual operator</button>
+        </div>
+      </div>
+
+      <div class="panel" id="side-panel">
+        <h2>&gt; assign_operator</h2>
+        <div class="btn-row">
+          <button id="play-x" class="active">x</button>
+          <button id="play-o">o</button>
+        </div>
+      </div>
+
+      <div class="panel" id="diff-panel">
+        <h2>&gt; threat_level</h2>
+        <div class="btn-row">
+          <button id="diff-easy">low</button>
+          <button id="diff-medium" class="active">med</button>
+          <button id="diff-hard">max</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>&gt; match_status</h2>
+        <div class="status-line" id="status-line" aria-live="polite">Your move — you are <span class="x">x</span></div>
+        <div class="btn-row">
+          <button id="reset-btn">reboot grid</button>
+        </div>
+        <hr class="divider">
+        <div class="scoreboard">
+          <div class="score-box x"><div class="label">X WINS</div><div class="num" id="score-x">0</div></div>
+          <div class="score-box d"><div class="label">DRAWS</div><div class="num" id="score-d">0</div></div>
+          <div class="score-box o"><div class="label">O WINS</div><div class="num" id="score-o">0</div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    // threat_level: max runs optimal minimax against evaluate(b) — cannot be beaten, only stalemated. med and low deliberately weaken the search.
+  </footer>
+</div>
+
+<script>
+(function(){
+  // ---- evaluate(), ported 1:1 from the notebook ----
+  function evaluate(b){
+    for(let row=0; row<3; row++){
+      if(b[row][0]===b[row][1] && b[row][1]===b[row][2]){
+        if(b[row][0]==='x') return 10;
+        if(b[row][0]==='o') return -10;
+      }
+    }
+    for(let col=0; col<3; col++){
+      if(b[0][col]===b[1][col] && b[1][col]===b[2][col]){
+        if(b[0][col]==='x') return 10;
+        if(b[0][col]==='o') return -10;
+      }
+    }
+    if(b[0][0]===b[1][1] && b[1][1]===b[2][2]){
+      if(b[0][0]==='x') return 10;
+      if(b[0][0]==='o') return -10;
+    }
+    if(b[0][2]===b[1][1] && b[1][1]===b[2][0]){
+      if(b[0][2]==='x') return 10;
+      if(b[0][2]==='o') return -10;
+    }
+    return 0;
+  }
+
+  function isFull(b){
+    for(let r=0;r<3;r++) for(let c=0;c<3;c++) if(b[r][c]==='_') return false;
+    return true;
+  }
+
+  function emptyCells(b){
+    const out=[];
+    for(let r=0;r<3;r++) for(let c=0;c<3;c++) if(b[r][c]==='_') out.push([r,c]);
+    return out;
+  }
+
+  // minimax driven entirely by evaluate()
+  function minimax(b, depth, isMax){
+    const score = evaluate(b);
+    if(score===10) return score - depth;
+    if(score===-10) return score + depth;
+    if(isFull(b)) return 0;
+
+    if(isMax){
+      let best=-1000;
+      for(const [r,c] of emptyCells(b)){
+        b[r][c]='x';
+        best=Math.max(best, minimax(b, depth+1, false));
+        b[r][c]='_';
+      }
+      return best;
+    }else{
+      let best=1000;
+      for(const [r,c] of emptyCells(b)){
+        b[r][c]='o';
+        best=Math.min(best, minimax(b, depth+1, true));
+        b[r][c]='_';
+      }
+      return best;
+    }
+  }
+
+  function optimalMove(b, player){
+    let bestVal = player==='x' ? -1000 : 1000;
+    let moves=[];
+    for(const [r,c] of emptyCells(b)){
+      b[r][c]=player;
+      const val = minimax(b, 0, player==='o');
+      b[r][c]='_';
+      if(player==='x' ? val>bestVal : val<bestVal){
+        bestVal=val;
+        moves=[[r,c]];
+      }else if(val===bestVal){
+        moves.push([r,c]);
+      }
+    }
+    return moves[Math.floor(Math.random()*moves.length)];
+  }
+
+  function randomMove(b){
+    const cells = emptyCells(b);
+    return cells[Math.floor(Math.random()*cells.length)];
+  }
+
+  // difficulty controls how often the AI plays the true optimal move
+  // easy: mostly random, medium: coin-flip, hard: always optimal
+  function aiPickMove(b, player, difficulty){
+    if(difficulty==='hard') return optimalMove(b, player);
+    const optimalChance = difficulty==='medium' ? 0.5 : 0.15;
+    if(Math.random() < optimalChance) return optimalMove(b, player);
+    return randomMove(b);
+  }
+
+  function winningLine(b){
+    const lines = [
+      [[0,0],[0,1],[0,2]],[[1,0],[1,1],[1,2]],[[2,0],[2,1],[2,2]],
+      [[0,0],[1,0],[2,0]],[[0,1],[1,1],[2,1]],[[0,2],[1,2],[2,2]],
+      [[0,0],[1,1],[2,2]],[[0,2],[1,1],[2,0]]
+    ];
+    for(const line of lines){
+      const [a1,a2,a3]=line;
+      if(b[a1[0]][a1[1]]!=='_' && b[a1[0]][a1[1]]===b[a2[0]][a2[1]] && b[a2[0]][a2[1]]===b[a3[0]][a3[1]]){
+        return line;
+      }
+    }
+    return null;
+  }
+
+  // ---- state ----
+  let board, mode, human, ai, difficulty, turn, gameOver, scores={x:0,o:0,d:0};
+  mode='pvai'; human='x'; ai='o'; difficulty='medium';
+
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status-line');
+  const turnEl = document.getElementById('turn-indicator');
+  const moveEl = document.getElementById('move-count');
+  const consoleBody = document.getElementById('console-body');
+  const sidePanel = document.getElementById('side-panel');
+  const diffPanel = document.getElementById('diff-panel');
+
+  const modePvaiBtn = document.getElementById('mode-pvai');
+  const modePvpBtn = document.getElementById('mode-pvp');
+  const playXBtn = document.getElementById('play-x');
+  const playOBtn = document.getElementById('play-o');
+  const diffEasyBtn = document.getElementById('diff-easy');
+  const diffMediumBtn = document.getElementById('diff-medium');
+  const diffHardBtn = document.getElementById('diff-hard');
+  const resetBtn = document.getElementById('reset-btn');
+
+  function newGame(){
+    board = [['_','_','_'],['_','_','_'],['_','_','_']];
+    ai = human==='x' ? 'o' : 'x';
+    turn = 'x'; // x always starts
+    gameOver = false;
+    renderBoard();
+    updateConsole();
+    updateStatus();
+    if(mode==='pvai' && turn===ai) setTimeout(aiMove, 350);
+  }
+
+  function renderBoard(){
+    boardEl.innerHTML='';
+    for(let r=0;r<3;r++){
+      for(let c=0;c<3;c++){
+        const cell=document.createElement('button');
+        cell.className='cell';
+        cell.type='button';
+        const v=board[r][c];
+        if(v!=='_') cell.classList.add('filled');
+        cell.disabled = gameOver || v!=='_';
+        if(gameOver) cell.classList.add('disabled');
+        cell.setAttribute('role','gridcell');
+        cell.setAttribute('aria-label', v==='_' ? `Row ${r+1}, column ${c+1}, empty` : `Row ${r+1}, column ${c+1}, ${v}`);
+        const mark=document.createElement('span');
+        if(v==='_'){
+          mark.className='mark underscore show';
+          mark.textContent='_';
+        }else{
+          mark.className='mark '+v+' show';
+          mark.textContent=v;
+        }
+        cell.appendChild(mark);
+        cell.addEventListener('click', ()=>onCellClick(r,c));
+        boardEl.appendChild(cell);
+      }
+    }
+    const win = winningLine(board);
+    if(win){
+      const cells = boardEl.children;
+      for(const [r,c] of win){
+        cells[r*3+c].classList.add('win');
+      }
+    }
+    const filled = 9 - emptyCells(board).length;
+    moveEl.textContent = `move ${filled} / 9`;
+    turnEl.textContent = gameOver ? 'game over' : `turn: ${turn}`;
+  }
+
+  const diffLabel = { easy:'low', medium:'med', hard:'max' };
+
+  function updateConsole(){
+    const val = evaluate(board);
+    let cls='val-zero', word='no breach yet — grid active';
+    if(val===10){ cls='val-pos'; word='breach confirmed :: x'; }
+    else if(val===-10){ cls='val-neg'; word='breach confirmed :: o'; }
+    else if(isFull(board)){ word='grid full — stalemate'; }
+    consoleBody.innerHTML = `
+      <div class="console-line prompt">&gt;&gt;&gt; value = evaluate(board)</div>
+      <div class="console-line result">The value of this board is <span class="${cls}">${val}</span></div>
+      <div class="console-line prompt"># ${word}<span class="cursor"></span></div>
+    `;
+  }
+
+  function updateStatus(){
+    if(gameOver){
+      const val = evaluate(board);
+      if(val===10) statusEl.innerHTML = `<span class="x">x</span> breaches the grid — victory.`;
+      else if(val===-10) statusEl.innerHTML = `<span class="o">o</span> breaches the grid — victory.`;
+      else statusEl.textContent = `stalemate — no breach detected.`;
+      return;
+    }
+    if(mode==='pvp'){
+      statusEl.innerHTML = `operator <span class="${turn}">${turn}</span> :: awaiting input`;
+    }else if(turn===human){
+      statusEl.innerHTML = `your move — you are <span class="${human}">${human}</span>`;
+    }else{
+      statusEl.innerHTML = `neural net (<span class="${ai}">${ai}</span>, threat: ${diffLabel[difficulty]}) :: computing…`;
+    }
+  }
+
+  function endIfDone(){
+    const val = evaluate(board);
+    if(val===10 || val===-10 || isFull(board)){
+      gameOver = true;
+      if(val===10) scores.x++;
+      else if(val===-10) scores.o++;
+      else scores.d++;
+      document.getElementById('score-x').textContent = scores.x;
+      document.getElementById('score-o').textContent = scores.o;
+      document.getElementById('score-d').textContent = scores.d;
+      return true;
+    }
+    return false;
+  }
+
+  function onCellClick(r,c){
+    if(gameOver || board[r][c]!=='_') return;
+    if(mode==='pvai' && turn!==human) return;
+    board[r][c]=turn;
+    const justPlayed = turn;
+    turn = justPlayed==='x' ? 'o' : 'x';
+    renderBoard();
+    updateConsole();
+    if(endIfDone()){
+      renderBoard();
+      updateStatus();
+      return;
+    }
+    updateStatus();
+    if(mode==='pvai' && turn===ai) setTimeout(aiMove, 350);
+  }
+
+  function aiMove(){
+    if(gameOver) return;
+    const move = aiPickMove(board, ai, difficulty);
+    if(move){
+      board[move[0]][move[1]] = ai;
+    }
+    turn = human;
+    renderBoard();
+    updateConsole();
+    if(endIfDone()){
+      renderBoard();
+    }
+    updateStatus();
+  }
+
+  modePvaiBtn.addEventListener('click', ()=>{
+    mode='pvai';
+    modePvaiBtn.classList.add('active');
+    modePvpBtn.classList.remove('active');
+    sidePanel.style.display='block';
+    diffPanel.style.display='block';
+    newGame();
+  });
+  modePvpBtn.addEventListener('click', ()=>{
+    mode='pvp';
+    modePvpBtn.classList.add('active');
+    modePvaiBtn.classList.remove('active');
+    sidePanel.style.display='none';
+    diffPanel.style.display='none';
+    newGame();
+  });
+
+  playXBtn.addEventListener('click', ()=>{
+    human='x';
+    playXBtn.classList.add('active');
+    playOBtn.classList.remove('active');
+    newGame();
+  });
+  playOBtn.addEventListener('click', ()=>{
+    human='o';
+    playOBtn.classList.add('active');
+    playXBtn.classList.remove('active');
+    newGame();
+  });
+
+  function setDifficulty(d, btn){
+    difficulty=d;
+    [diffEasyBtn, diffMediumBtn, diffHardBtn].forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    newGame();
+  }
+  diffEasyBtn.addEventListener('click', ()=> setDifficulty('easy', diffEasyBtn));
+  diffMediumBtn.addEventListener('click', ()=> setDifficulty('medium', diffMediumBtn));
+  diffHardBtn.addEventListener('click', ()=> setDifficulty('hard', diffHardBtn));
+
+  resetBtn.addEventListener('click', newGame);
+
+  newGame();
+})();
+</script>
+
+</body>
+</html>
